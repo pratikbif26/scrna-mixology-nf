@@ -8,7 +8,7 @@ A Nextflow pipeline that aims to flag single cells likely to be grouped wrongly,
 
 Early. Counts go to clusters at one setting and are scored against the true labels on the 3-line data.
 The many-settings grid, the confidence score, the baselines, the blood-data test, FASTQ input and the HTML report are not built yet.
-Reproducibility has not been verified.
+The small test is reproduced on a fresh machine by GitHub Actions; the full analysis is not yet.
 
 ## Thinning levels
 
