@@ -10,6 +10,12 @@ Early. Counts go to clusters at one setting and are scored against the true labe
 The many-settings grid, the confidence score, the baselines, the blood-data test, FASTQ input and the HTML report are not built yet.
 The small test is reproduced on a fresh machine by GitHub Actions; the full analysis is not yet.
 
+## Results so far
+
+3-line data, reference setting, 859 cells: ARI 0.50, 8 clusters, each from a single cell line, 0 wrong cells. This was run locally and is not checked by GitHub Actions.
+
+A cell counts as wrong only if its cell line differs from the majority line of its cluster, so splitting one line into several clusters is not counted. ARI does penalise that splitting.
+
 ## Thinning levels
 
 To make cells harder to group, the experiment on the cell-line data thins UMIs to 100, 50, 25, 10, 3 and 1%, and reports every level. The blood data is not thinned. The sweep is not built yet.
