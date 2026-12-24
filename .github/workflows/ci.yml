@@ -1,0 +1,56 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/pratikbif26/scrna-mixology-nf/analysis:0.1.0
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: containers/analysis
+          tags: ${{ env.IMAGE }}
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Nextflow
+        run: |
+          curl -sSfLo nextflow https://github.com/nextflow-io/nextflow/releases/download/v25.10.4/nextflow
+          echo "968af86ff461c8c78a0704d46a0f0af0be52adf1dd15298b16f50a5463385456  nextflow" | sha256sum -c -
+          chmod +x nextflow
+      - name: Unit tests
+        run: docker run --rm -v "$PWD:/w" -w /w "$IMAGE" Rscript tests/test_score.R
+      - name: Download data
+        run: bin/download_data.sh "$IMAGE"
+      - name: Test profile
+        run: ./nextflow run . -profile test,docker
+      - name: Compare with saved values
+        run: docker run --rm -v "$PWD:/w" -w /w "$IMAGE" Rscript tests/compare_expected.R results/evaluation/metrics.json tests/expected/metrics.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: results
+          path: results/
+      - name: Publish image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE"
