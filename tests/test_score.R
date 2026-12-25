@@ -14,6 +14,7 @@ stopifnot(isTRUE(all.equal(ari(c(1L, 1L, 2L), c("a", "a", "b")), 1)))
 # mitochondrial genes by Ensembl ID or symbol; no match on Ensembl data is an error
 stopifnot(identical(mito_genes(c("ENSG00000141510", "ENSG00000198888.2")), 2L))
 stopifnot(identical(mito_genes(c("TP53", "MT-ND1")), 2L))
+stopifnot(identical(mito_genes(c("ENSG00000141510", "MT-ND1", "ENSG00000198888")), 2:3))
 stopifnot(inherits(try(mito_genes("ENSG00000141510"), silent = TRUE), "try-error"))
 # runs that kept different cells are lined up by barcode, with NA for a missing cell
 merged <- merge_runs(list(x = data.frame(barcode = c("b", "a"), cluster = c(2L, 1L)),

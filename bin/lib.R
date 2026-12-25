@@ -11,11 +11,10 @@ mito_ensembl <- paste0("ENSG00000", c(
   "198888", "198763", "198804", "198712", "228253", "198899", "198938",
   "198840", "212907", "198886", "198786", "198695", "198727"))
 
-# Positions of mitochondrial genes, for Ensembl IDs (version suffix allowed) or MT- symbols.
+# Positions of mitochondrial genes: Ensembl IDs (version suffix allowed) or MT- symbols, which can be mixed.
 mito_genes <- function(ids) {
-  if (!any(grepl("^ENSG", ids))) return(which(grepl("^MT-", ids)))
-  found <- which(sub("\\..*", "", ids) %in% mito_ensembl)
-  if (!length(found)) stop("Ensembl gene IDs, but no mitochondrial gene matched")
+  found <- which(grepl("^MT-", ids) | sub("\\..*", "", ids) %in% mito_ensembl)
+  if (!length(found) && any(grepl("^ENSG", ids))) stop("Ensembl gene IDs, but no mitochondrial gene matched")
   found
 }
 
