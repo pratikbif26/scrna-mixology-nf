@@ -7,5 +7,6 @@ set.seed(as.integer(a$seed))
 cl <- clusterRows(reducedDim(sce, "PCA"), NNGraphParam(
   k = 10, cluster.fun = "leiden",
   cluster.args = list(objective_function = "modularity", resolution = as.numeric(a$resolution))))
-write.csv(data.frame(barcode = colnames(sce), cluster = as.integer(cl), detected = sce$detected),
-          "clusters.csv", row.names = FALSE)
+write.csv(data.frame(barcode = colnames(sce), cluster = as.integer(cl), detected = sce$detected,
+                     genes_used = metadata(sce)$genes_used),
+          a$out, row.names = FALSE)

@@ -1,12 +1,14 @@
 process NORMALISE {
+    tag "mads ${meta.mads}, ${meta.norm}"
+
     input:
-    path 'in.rds'
+    tuple val(meta), path('in.rds')
 
     output:
-    path 'normalised.rds'
+    tuple val(meta), path('normalised.rds')
 
     script:
     """
-    normalise.R --method ${params.norm} --seed ${params.seed}
+    normalise.R --method ${meta.norm} --seed ${params.seed}
     """
 }

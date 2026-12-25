@@ -22,6 +22,13 @@ mito_genes <- function(ids) {
 # Both arguments as factors: aricode turns text labels into NA otherwise.
 ari <- function(cluster, label) aricode::ARI(factor(cluster), factor(label))
 
+# runs: named list of data frames (barcode, cluster). Returns barcode plus one column per run.
+merge_runs <- function(runs) {
+  cells <- sort(unique(unlist(lapply(runs, function(r) r$barcode))), method = "radix")
+  columns <- lapply(runs, function(r) r$cluster[match(cells, r$barcode)])
+  data.frame(barcode = cells, columns, check.names = FALSE)
+}
+
 # A cell is wrong when its label differs from the majority label of its cluster.
 wrong_cells <- function(cluster, label) {
   stopifnot(length(cluster) == length(label), !anyNA(cluster), !anyNA(label))

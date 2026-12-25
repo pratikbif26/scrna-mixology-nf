@@ -1,12 +1,14 @@
 process EMBED {
+    tag "mads ${meta.mads}, ${meta.norm}, ${meta.hvg} genes, ${meta.pcs} PCs"
+
     input:
-    path 'in.rds'
+    tuple val(meta), path('in.rds')
 
     output:
-    path 'embedded.rds'
+    tuple val(meta), path('embedded.rds')
 
     script:
     """
-    embed.R --n-hvg ${params.n_hvg} --n-pcs ${params.n_pcs} --seed ${params.seed}
+    embed.R --n-hvg ${meta.hvg} --n-pcs ${meta.pcs} --seed ${params.seed}
     """
 }

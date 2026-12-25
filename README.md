@@ -6,8 +6,8 @@ A Nextflow pipeline that aims to flag single cells likely to be grouped wrongly,
 
 ## Status
 
-Early. Counts go to clusters at one setting and are scored against the true labels on the 3-line data.
-The many-settings grid, the confidence score, the baselines, the blood-data test, FASTQ input and the HTML report are not built yet.
+Early. Counts go to clusters across a grid of settings, and the reference setting is scored against the true labels.
+The confidence score, the baselines, the blood-data test, FASTQ input and the HTML report are not built yet.
 The small test is reproduced on a fresh machine by GitHub Actions; the full analysis is not yet.
 
 ## Results so far
@@ -50,6 +50,8 @@ nextflow run . -profile docker --input data/sincell_with_class.RData --sce_objec
 
 `--input` takes a SingleCellExperiment (rds or RData), a 10x mtx folder, a 10x h5 file, or a csv/tsv matrix (genes in rows).
 Labels come from the `cell_line` column, or from `--labels file.csv` with columns `barcode,label`. Without labels, evaluation is skipped.
+By default every combination of the `grid_*` values in `nextflow.config` is run (243), and `results/grid/clusters.csv` holds the cluster of each cell in each run.
+`results/grid/runs.csv` holds the number of genes each run really used, which can be lower than asked.
 All parameters are in `nextflow.config`.
 
 ## Data

@@ -1,12 +1,14 @@
 process CLUSTER {
+    tag "mads ${meta.mads}, ${meta.norm}, ${meta.hvg} genes, ${meta.pcs} PCs, res ${meta.resolution}"
+
     input:
-    path 'in.rds'
+    tuple val(meta), path('in.rds')
 
     output:
-    path 'clusters.csv'
+    tuple val(meta), path("clusters_*.csv")
 
     script:
     """
-    cluster.R --resolution ${params.resolution} --seed ${params.seed}
+    cluster.R --resolution ${meta.resolution} --seed ${params.seed} --out clusters_m${meta.mads}_${meta.norm}_g${meta.hvg}_p${meta.pcs}_r${meta.resolution}.csv
     """
 }

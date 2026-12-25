@@ -1,12 +1,14 @@
 process FILTER {
+    tag "mads ${meta.mads}"
+
     input:
-    path 'in.rds'
+    tuple val(meta), path('in.rds')
 
     output:
-    path 'filtered.rds'
+    tuple val(meta), path('filtered.rds')
 
     script:
     """
-    filter.R --mads ${params.mads}
+    filter.R --mads ${meta.mads}
     """
 }
