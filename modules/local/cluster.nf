@@ -9,6 +9,6 @@ process CLUSTER {
 
     script:
     """
-    cluster.R --resolution ${meta.resolution} --seed ${params.seed} --out clusters_m${meta.mads}_${meta.norm}_g${meta.hvg}_p${meta.pcs}_r${meta.resolution}.csv
+    cluster.R --resolution ${meta.resolution} --seed ${meta.seed ?: params.seed} --out clusters_m${meta.mads}_${meta.norm}_g${meta.hvg}_p${meta.pcs}_r${meta.resolution}${meta.seed ? "_s" + meta.seed : ""}.csv
     """
 }

@@ -19,4 +19,21 @@ stopifnot(inherits(try(mito_genes("ENSG00000141510"), silent = TRUE), "try-error
 merged <- merge_runs(list(x = data.frame(barcode = c("b", "a"), cluster = c(2L, 1L)),
                           y = data.frame(barcode = "b", cluster = 7L)))
 stopifnot(identical(merged, data.frame(barcode = c("a", "b"), x = c(1L, 2L), y = c(NA, 7L))))
+# consistency score, worked by hand. 4 cells, 3 runs; cell 1 is filtered out of run c.
+runs <- data.frame(a = c(1, 1, 2, 2), b = c(1, 1, 1, 2), c = c(NA, 1, 2, 2))
+# pair a-b (all cells):     1/2, 1/2, 0, 0
+# pair a-c (cells 2, 3, 4): -,   1,   1, 1   (cell 2 is alone both times)
+# pair b-c (cells 2, 3, 4): -,   0,   0, 0
+stopifnot(isTRUE(all.equal(consistency_score(runs), c(1/2, 1/2, 1/3, 1/3))))
+# cluster numbers carry no meaning
+relabelled <- transform(runs, b = c(9, 9, 9, 4))
+stopifnot(identical(consistency_score(relabelled), consistency_score(runs)))
+# a cell present in only one run has no score
+stopifnot(is.na(consistency_score(data.frame(a = c(1, 1), b = c(NA, 1)))[1]))
+
+# AUROC, low value = wrong. Pairs: 0.1<0.5, 0.1<0.9, 0.5=0.5 (half), 0.5<0.9 -> 3.5 of 4
+stopifnot(all.equal(auroc(c(0.1, 0.5, 0.5, 0.9), c(TRUE, TRUE, FALSE, FALSE)), 0.875))
+stopifnot(auroc(c(1, 2), c(FALSE, TRUE)) == 0)
+stopifnot(is.na(auroc(c(1, 2), c(FALSE, FALSE))))
+
 cat("ok\n")

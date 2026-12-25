@@ -9,6 +9,6 @@ process EMBED {
 
     script:
     """
-    embed.R --n-hvg ${meta.hvg} --n-pcs ${meta.pcs} --seed ${params.seed}
+    embed.R --n-hvg ${meta.hvg} --n-pcs ${meta.pcs} --seed ${meta.seed ?: params.seed}
     """
 }

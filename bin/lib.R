@@ -29,6 +29,34 @@ merge_runs <- function(runs) {
   data.frame(barcode = cells, columns, check.names = FALSE)
 }
 
+# How consistently each cell keeps its cluster-mates across runs (definition: see README).
+# runs: one row per cell, one column per run, NA where the run filtered the cell out.
+consistency_score <- function(runs) {
+  runs <- lapply(runs, function(r) match(r, unique(r[!is.na(r)])))
+  total <- pairs <- numeric(length(runs[[1]]))
+  for (i in seq_len(length(runs) - 1)) for (j in (i + 1):length(runs)) {
+    both <- which(!is.na(runs[[i]]) & !is.na(runs[[j]]))
+    a <- runs[[i]][both]
+    b <- runs[[j]][both]
+    joint <- a + max(a, 0L) * (b - 1L)
+    shared <- tabulate(joint)[joint]
+    either <- tabulate(a)[a] + tabulate(b)[b] - shared - 1  # other cells in either cluster
+    value <- ifelse(either == 0, 1, (shared - 1) / either)
+    total[both] <- total[both] + value
+    pairs[both] <- pairs[both] + 1
+  }
+  ifelse(pairs == 0, NA_real_, total / pairs)
+}
+
+# Chance that a wrong cell has a lower value than a right one; ties count half.
+auroc <- function(value, wrong) {
+  stopifnot(length(value) == length(wrong), !anyNA(value), !anyNA(wrong))
+  n_wrong <- sum(wrong)
+  n_right <- sum(!wrong)
+  if (n_wrong == 0 || n_right == 0) return(NA_real_)
+  (sum(rank(value)[!wrong]) - n_right * (n_right + 1) / 2) / (as.numeric(n_wrong) * n_right)
+}
+
 # A cell is wrong when its label differs from the majority label of its cluster.
 wrong_cells <- function(cluster, label) {
   stopifnot(length(cluster) == length(label), !anyNA(cluster), !anyNA(label))

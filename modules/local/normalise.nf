@@ -9,6 +9,6 @@ process NORMALISE {
 
     script:
     """
-    normalise.R --method ${meta.norm} --seed ${params.seed}
+    normalise.R --method ${meta.norm} --seed ${meta.seed ?: params.seed}
     """
 }
