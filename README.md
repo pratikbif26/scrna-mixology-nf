@@ -77,6 +77,34 @@ Some runs asked for 5000 genes used fewer at 0.1%: library size 4825, scran 4732
 
 A cell counts as wrong only if its cell line differs from the majority line of its cluster, so splitting one line into several clusters is not counted. ARI does penalise that splitting.
 
+## Held-out data: what will run
+
+Written before the settings were frozen. The 5-line and blood data had then been downloaded and checksummed but not analysed; only the blood label names and cell counts had been looked at.
+
+**Order.** Freeze tag, then 5-line, then blood. Nothing seen on either changes the grid, the reference setting, the score, the baselines or this protocol.
+
+**Which run defines a wrong cell.** The reference run of that same input: filter at 3 deviations, scran, 2000 genes, 20 components, resolution 1.0, seed 1. A cell is wrong if its label differs from the majority label of its reference cluster. Only cells the reference run keeps are evaluated.
+
+**Depth.**
+- 5-line: 100, 50, 25, 10, 3, 1, 0.3 and 0.1% of UMIs, one thinning each (seed 1), of the whole dataset with no cell subsetting.
+- Blood: 100% only. No thinning.
+
+**Labels.**
+- 5-line: the `cell_line` column.
+- Blood: the `subpop` column of `pbmc_facs$samples` (5 broad groups) decides the success rule. The finer `celltype` column (10 groups) is always reported as a secondary result, whatever either shows, and does not count. Each column is evaluated against its own wrong cells.
+
+This choice was made after seeing the label names and cell counts of both columns, but before any expression value was looked at or anything was clustered. The earlier draft had `celltype` deciding, on the wrong assumption that it was the broader column. (The data documentation calls the broader column `facs_subpop`; in the file it is `subpop`.)
+
+**Minimum.** AUROC is reported only if the reference run has at least 20 wrong cells and at least 20 right cells. Each input is first run at the reference setting alone to count them; the full 243 runs and 30 seed reruns follow only where the minimum is met. For blood they follow if either label column meets it, and a column below the minimum gets its counts reported without AUROC.
+
+**If there are fewer.**
+- A 5-line level: report its cell, cluster and wrong counts, and no AUROC. No new levels are added. If no level meets the minimum, that is the 5-line result.
+- Blood: the success rule is reported as **not testable**. No thinning, other labels, other setting or other dataset is substituted.
+
+**Success rule.** On blood at 100% with `subpop` labels: **met** if the score's AUROC is strictly higher than the highest AUROC among silhouette, genes detected, UMIs and element consistency; otherwise **not met**. The bootstrap interval of the difference from that best baseline is reported beside it. If met but the interval includes zero, it is reported as "met as written, but not distinguishable from" that baseline. No direction is flipped. The 5-line results do not enter the rule.
+
+**Runs that fail.** A failed run is reported and no setting is dropped. After the tag, code may change only to load the data or to fix a crash, without changing what is computed; every such change is listed with its commit. A converter from `pbmc_facs` to the pipeline's input format still has to be written and counts as such a change.
+
 ## Thinning levels
 
 To make cells harder to group, the experiment on the cell-line data thins UMIs to 100, 50, 25, 10, 3, 1, 0.3 and 0.1%, and reports every level. The blood data is not thinned. The levels are run one input at a time; all 243 runs have been done at 100% and 0.1% only.
@@ -96,6 +124,7 @@ A level with fewer than 20 wrong cells is too few to tune on. Cells at 0.1% are 
 ## Test
 
 `-profile test` runs 300 cells of the 3-line data, thinned to 1% of UMIs, and compares the result with `tests/expected/metrics.json`.
+The saved values are the cell, cluster and wrong-cell counts, ARI, the score's mean, median and minimum, and the AUROC of the score and each baseline.
 The test only checks that the code gives the same result. It does not show that the score works: the subset has a single wrong cell. It uses 12 runs and 3 seed reruns instead of 243 and 30.
 
 ## Run

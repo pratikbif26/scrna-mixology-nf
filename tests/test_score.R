@@ -35,5 +35,8 @@ stopifnot(is.na(consistency_score(data.frame(a = c(1, 1), b = c(NA, 1)))[1]))
 stopifnot(all.equal(auroc(c(0.1, 0.5, 0.5, 0.9), c(TRUE, TRUE, FALSE, FALSE)), 0.875))
 stopifnot(auroc(c(1, 2), c(FALSE, TRUE)) == 0)
 stopifnot(is.na(auroc(c(1, 2), c(FALSE, FALSE))))
+# no score at all is undefined; a score missing for some cells is still an error
+stopifnot(is.na(auroc(c(NA_real_, NA_real_), c(TRUE, FALSE))))
+stopifnot(inherits(try(auroc(c(1, NA), c(TRUE, FALSE)), silent = TRUE), "try-error"))
 
 cat("ok\n")

@@ -2,5 +2,13 @@
   "n_cells": 287,
   "n_clusters": 3,
   "ari": 0.988882,
-  "n_wrong": 1
+  "n_wrong": 1,
+  "score_mean": 0.998258,
+  "score_median": 0.998366,
+  "score_min": 0.833333,
+  "auroc_score": 0.821678,
+  "auroc_silhouette": 0.793706,
+  "auroc_genes": 0.083916,
+  "auroc_umis": 0.090909,
+  "auroc_element_consistency": 0.5
 }

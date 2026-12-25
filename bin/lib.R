@@ -50,6 +50,7 @@ consistency_score <- function(runs) {
 
 # Chance that a wrong cell has a lower value than a right one; ties count half.
 auroc <- function(value, wrong) {
+  if (all(is.na(value))) return(NA_real_)  # a single run has no pairs, so no score
   stopifnot(length(value) == length(wrong), !anyNA(value), !anyNA(wrong))
   n_wrong <- sum(wrong)
   n_right <- sum(!wrong)

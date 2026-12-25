@@ -24,7 +24,10 @@ write.csv(data.frame(
   measure = measures, auroc = point, low = ci[1, ], high = ci[2, ],
   score_minus_this = point[["score"]] - point, difference_low = gap[1, ], difference_high = gap[2, ]
 ), "auroc.csv", row.names = FALSE)
-jsonlite::write_json(list(
-  n_cells = nrow(cl), n_clusters = length(unique(cl$cluster)),
-  ari = ari(cl$cluster, cl$label), n_wrong = sum(cl$wrong)
-), "metrics.json", auto_unbox = TRUE, pretty = TRUE, digits = 6)
+
+jsonlite::write_json(c(
+  list(n_cells = nrow(cl), n_clusters = length(unique(cl$cluster)),
+       ari = ari(cl$cluster, cl$label), n_wrong = sum(cl$wrong),
+       score_mean = mean(cl$score), score_median = median(cl$score), score_min = min(cl$score)),
+  setNames(as.list(point), paste0("auroc_", measures))
+), "metrics.json", auto_unbox = TRUE, pretty = TRUE, digits = 6, na = "null")
