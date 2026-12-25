@@ -105,6 +105,14 @@ This choice was made after seeing the label names and cell counts of both column
 
 **Runs that fail.** A failed run is reported and no setting is dropped. After the tag, code may change only to load the data or to fix a crash, without changing what is computed; every such change is listed with its commit. A converter from `pbmc_facs` to the pipeline's input format still has to be written and counts as such a change.
 
+### Changes after the freeze
+
+| Commit | Change | Reason |
+| --- | --- | --- |
+| `50ad0b3` | Mitochondrial genes are matched by `MT-` symbol and by Ensembl ID together | The 5-line run crashed in filtering: its IDs are mostly symbols, with 14 `ENSG` IDs that sent every gene down the Ensembl path. |
+
+With this change the 5-line filter uses 23 `MT-` genes, including tRNA and rRNA genes. The Ensembl list used for Ensembl IDs has 13 protein-coding genes.
+
 ## Thinning levels
 
 To make cells harder to group, the experiment on the cell-line data thins UMIs to 100, 50, 25, 10, 3, 1, 0.3 and 0.1%, and reports every level. The blood data is not thinned. The levels are run one input at a time; all 243 runs have been done at 100% and 0.1% only.
