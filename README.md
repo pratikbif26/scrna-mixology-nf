@@ -6,8 +6,8 @@ A Nextflow pipeline that aims to flag single cells likely to be grouped wrongly,
 
 ## Status
 
-Early. The grid of settings, the consistency score and the baselines run. The score has been evaluated only on tuning data (3-line, 0.1% of UMIs).
-The 5-line check, the blood-data test, FASTQ input and the HTML report are not done yet.
+Early. The grid of settings, the consistency score and the baselines run. The score has been evaluated on tuning data (3-line, 0.1% of UMIs) and in the 5-line check.
+The blood-data test, FASTQ input and the HTML report are not done yet.
 The small test is reproduced on a fresh machine by GitHub Actions; the full analysis is not yet.
 
 ## The score
@@ -77,6 +77,48 @@ Some runs asked for 5000 genes used fewer at 0.1%: library size 4825, scran 4732
 
 A cell counts as wrong only if its cell line differs from the majority line of its cluster, so splitting one line into several clusters is not counted. ARI does penalise that splitting.
 
+### 5-line check
+
+Run after the freeze on all 5-line cells, thinned with seed 1. **This does not enter the success rule.** Counts are from the reference run of each level; a level needs at least 20 wrong and 20 right cells.
+
+| UMIs kept | Cells | Clusters | ARI | Wrong cells | Qualifies |
+| --- | --- | --- | --- | --- | --- |
+| 100% | 3628 | 12 | 0.591 | 8 | no |
+| 50% | 3654 | 12 | 0.587 | 11 | no |
+| 25% | 3668 | 10 | 0.687 | 17 | no |
+| 10% | 3669 | 8 | 0.823 | 11 | no |
+| 3% | 3615 | 5 | 0.984 | 26 | yes |
+| 1% | 3556 | 5 | 0.843 | 244 | yes |
+| 0.3% | 3553 | 6 | 0.144 | 1877 | yes |
+| 0.1% | | | | | run failed |
+
+**0.1% failed** in the reference run: scran normalisation stopped with `size factors should be positive`. The method was not changed, so this level has no counts.
+
+For the three qualifying levels all 243 runs and 30 seed reruns finished with no failed task.
+
+| UMIs kept | Measure | AUROC | 95% interval | Score minus this | 95% interval of the difference |
+| --- | --- | --- | --- | --- | --- |
+| 3% | Consistency score | 0.692 | 0.549 to 0.826 | | |
+| 3% | Silhouette width | 0.799 | 0.703 to 0.877 | -0.107 | -0.220 to -0.001 |
+| 3% | Genes detected | 0.727 | 0.611 to 0.832 | -0.035 | -0.151 to 0.073 |
+| 3% | UMIs per cell | 0.717 | 0.599 to 0.828 | -0.025 | -0.142 to 0.081 |
+| 3% | ClustAssess element consistency | 0.500 | 0.500 to 0.500 | 0.192 | 0.049 to 0.326 |
+| 1% | Consistency score | 0.922 | 0.898 to 0.944 | | |
+| 1% | Silhouette width | 0.833 | 0.811 to 0.854 | 0.089 | 0.066 to 0.112 |
+| 1% | UMIs per cell | 0.782 | 0.751 to 0.813 | 0.139 | 0.110 to 0.169 |
+| 1% | Genes detected | 0.780 | 0.748 to 0.812 | 0.142 | 0.112 to 0.172 |
+| 1% | ClustAssess element consistency | 0.526 | 0.493 to 0.561 | 0.396 | 0.356 to 0.434 |
+| 0.3% | Consistency score | 0.686 | 0.668 to 0.703 | | |
+| 0.3% | Silhouette width | 0.574 | 0.555 to 0.592 | 0.113 | 0.090 to 0.137 |
+| 0.3% | UMIs per cell | 0.549 | 0.530 to 0.568 | 0.137 | 0.112 to 0.162 |
+| 0.3% | Genes detected | 0.545 | 0.526 to 0.565 | 0.141 | 0.116 to 0.166 |
+| 0.3% | ClustAssess element consistency | 0.540 | 0.521 to 0.557 | 0.147 | 0.126 to 0.167 |
+
+- The score is above every baseline at 1% and 0.3%. **At 3% silhouette width is above the score,** and genes detected and UMIs cannot be told apart from it.
+- The 3% level has only 26 wrong cells, so its intervals are wide.
+- At 0.3% more than half the cells count as wrong, and the reference clustering barely follows the labels (ARI 0.14).
+- These are one dataset and one thinning seed per level.
+
 ## Held-out data: what will run
 
 Written before the settings were frozen. The 5-line and blood data had then been downloaded and checksummed but not analysed; only the blood label names and cell counts had been looked at.
@@ -110,12 +152,13 @@ This choice was made after seeing the label names and cell counts of both column
 | Commit | Change | Reason |
 | --- | --- | --- |
 | `50ad0b3` | Mitochondrial genes are matched by `MT-` symbol and by Ensembl ID together | The 5-line run crashed in filtering: its IDs are mostly symbols, with 14 `ENSG` IDs that sent every gene down the Ensembl path. |
+| `01f70f1` | The thinning script can read a named object and keep all cells | Loading only: it could read only the 3-line object. The 3-line test subset it builds is identical. |
 
 With this change the 5-line filter uses 23 `MT-` genes, including tRNA and rRNA genes. The Ensembl list used for Ensembl IDs has 13 protein-coding genes.
 
 ## Thinning levels
 
-To make cells harder to group, the experiment on the cell-line data thins UMIs to 100, 50, 25, 10, 3, 1, 0.3 and 0.1%, and reports every level. The blood data is not thinned. The levels are run one input at a time; all 243 runs have been done at 100% and 0.1% only.
+To make cells harder to group, the experiment on the cell-line data thins UMIs to 100, 50, 25, 10, 3, 1, 0.3 and 0.1%, and reports every level. The blood data is not thinned. The levels are run one input at a time; on the 3-line data all 243 runs have been done at 100% and 0.1% only.
 
 3% and 1% were added before settings were frozen and before any run on the blood labels. Thinning to 10% may leave too few wrong cells to measure anything: a 300-cell subset had 0 wrong cells at 10%, 0 at 3% and 1 at 1%.
 
