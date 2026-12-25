@@ -6,8 +6,8 @@ A Nextflow pipeline that aims to flag single cells likely to be grouped wrongly,
 
 ## Status
 
-Early. The grid of settings, the consistency score and the baselines run. The score has been evaluated on tuning data (3-line, 0.1% of UMIs) and in the 5-line check.
-The blood-data test, FASTQ input and the HTML report are not done yet.
+Early. The grid of settings, the consistency score and the baselines run. **The test on blood data is done, and the success rule was not met.** With the deciding labels, the score had a lower AUROC than every baseline.
+FASTQ input and the HTML report are not done yet.
 The small test is reproduced on a fresh machine by GitHub Actions; the full analysis is not yet.
 
 ## The score
@@ -119,6 +119,29 @@ For the three qualifying levels all 243 runs and 30 seed reruns finished with no
 - At 0.3% more than half the cells count as wrong, and the reference clustering barely follows the labels (ARI 0.14).
 - These are one dataset and one thinning seed per level.
 
+### Blood data: the test of the success rule
+
+**Result: not met.** With `subpop` labels the score's AUROC is 0.267. The best baseline, ClustAssess element consistency, has 0.414. The difference is -0.147 (95% interval -0.208 to -0.085).
+
+3512 cells, 9 clusters. All 243 runs and 30 seed reruns finished with no failed task.
+
+| Labels | Measure | AUROC | 95% interval | Score minus this | 95% interval of the difference |
+| --- | --- | --- | --- | --- | --- |
+| `subpop`, decides (64 wrong, ARI 0.58) | Consistency score | 0.267 | 0.196 to 0.339 | | |
+| | ClustAssess element consistency | 0.414 | 0.391 to 0.444 | -0.147 | -0.208 to -0.085 |
+| | Silhouette width | 0.388 | 0.328 to 0.448 | -0.122 | -0.166 to -0.077 |
+| | Genes detected | 0.365 | 0.314 to 0.418 | -0.099 | -0.178 to -0.024 |
+| | UMIs per cell | 0.351 | 0.301 to 0.408 | -0.084 | -0.172 to -0.002 |
+| `celltype`, secondary (706 wrong, ARI 0.76) | Consistency score | 0.830 | 0.813 to 0.847 | | |
+| | Silhouette width | 0.828 | 0.814 to 0.844 | 0.002 | -0.009 to 0.013 |
+| | ClustAssess element consistency | 0.751 | 0.733 to 0.770 | 0.079 | 0.061 to 0.098 |
+| | Genes detected | 0.592 | 0.573 to 0.611 | 0.238 | 0.216 to 0.260 |
+| | UMIs per cell | 0.588 | 0.568 to 0.610 | 0.242 | 0.218 to 0.265 |
+
+- With `subpop`, every measure is below 0.5: the wrong cells looked *less* suspect than the right ones. No direction is flipped.
+- With `celltype`, the score cannot be told apart from silhouette width. This result does not count towards the rule.
+- Why the two label columns differ so much has not been examined.
+
 ## Held-out data: what will run
 
 Written before the settings were frozen. The 5-line and blood data had then been downloaded and checksummed but not analysed; only the blood label names and cell counts had been looked at.
@@ -153,6 +176,7 @@ This choice was made after seeing the label names and cell counts of both column
 | --- | --- | --- |
 | `50ad0b3` | Mitochondrial genes are matched by `MT-` symbol and by Ensembl ID together | The 5-line run crashed in filtering: its IDs are mostly symbols, with 14 `ENSG` IDs that sent every gene down the Ensembl path. |
 | `01f70f1` | The thinning script can read a named object and keep all cells | Loading only: it could read only the 3-line object. The 3-line test subset it builds is identical. |
+| `7151c0e` | Converter for `pbmc_facs`, and a script that evaluates the same clusters against `celltype` | Loading, plus the secondary evaluation the protocol asks for. The second script reproduces the small test's metrics exactly when given the same labels. |
 
 With this change the 5-line filter uses 23 `MT-` genes, including tRNA and rRNA genes. The Ensembl list used for Ensembl IDs has 13 protein-coding genes.
 
@@ -193,6 +217,18 @@ mkdir -p data/thinned
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/w" -w /w ghcr.io/pratikbif26/scrna-mixology-nf/analysis:0.1.0 \
     Rscript bin/make_test_data.R data/sincell_with_class.RData data/thinned/cells3_0.001.rds 902 0.001
 nextflow run . -profile docker --input data/thinned/cells3_0.001.rds
+```
+
+To repeat the blood test:
+
+```bash
+mkdir -p data/blood
+R="docker run --rm -u $(id -u):$(id -g) -v $PWD:/w -e PATH=/w/bin:/usr/local/bin:/usr/bin:/bin"
+IMAGE=ghcr.io/pratikbif26/scrna-mixology-nf/analysis:0.1.0
+$R -w /w $IMAGE Rscript bin/convert_pbmc_facs.R data/pbmc_facs.RData data/blood/pbmc.rds data/blood/celltype.csv
+nextflow run . -profile docker --input data/blood/pbmc.rds --label_col subpop --outdir results/blood/full
+mkdir -p results/blood/full/celltype
+$R -w /w/results/blood/full/celltype $IMAGE Rscript /w/bin/evaluate_secondary.R ../evaluation/cells.csv /w/data/blood/celltype.csv
 ```
 
 `--input` takes a SingleCellExperiment (rds or RData), a 10x mtx folder, a 10x h5 file, or a csv/tsv matrix (genes in rows).
