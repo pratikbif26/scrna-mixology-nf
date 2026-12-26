@@ -16,9 +16,9 @@ comparison <- if (is.null(a$auroc)) "<p>No labels were given, so nothing was eva
     html_table(read.csv(a$auroc)))
 }
 writeLines(c(
-  "<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8"><title>scrna-mixology-nf report</title>',
+  "<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8"><title>wrong-crowd report</title>',
   "<style>body{font-family:sans-serif;margin:2em;max-width:70em}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px;text-align:left}</style>",
-  "</head><body><h1>scrna-mixology-nf report</h1>",
+  "</head><body><h1>wrong-crowd report</h1>",
   "<p><strong>A low score is not proof that a cell is wrong.</strong> On the blood data this score did not beat the baselines; see the README.</p>",
   "<h2>Method comparison</h2>", comparison,
   "<h2>Lowest-scoring cells</h2>",

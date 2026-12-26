@@ -3,7 +3,7 @@
 # Usage: bin/download_data.sh [analysis_image]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-image=${1:-ghcr.io/pratikbif26/scrna-mixology-nf/analysis:0.1.0}
+image=${1:-ghcr.io/pratikbif26/wrong-crowd/analysis:0.1.0}
 mkdir -p data test_data
 while IFS=$'\t' read -r url sum file; do
     [ -f "data/$file" ] || curl -sSfL --retry 3 -o "data/$file" "$url"

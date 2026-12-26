@@ -1,22 +1,50 @@
-# scrna-mixology-nf
+<p align="center"><img src="docs/img/banner.svg" alt="Wrong Crowd: which single cells ended up in the wrong group?" width="100%"></p>
 
-A Nextflow pipeline that flags single cells likely to be grouped wrongly, and tests that flag against known labels.
+<h1 align="center">🧬 Wrong Crowd</h1>
+<p align="center"><b>A Nextflow pipeline that flags single cells likely to be grouped wrongly, and tests that flag against known labels.</b></p>
 
-## Summary
+<p align="center">
+  <a href="https://github.com/pratikbif26/wrong-crowd/actions/workflows/ci.yml"><img alt="ci" src="https://github.com/pratikbif26/wrong-crowd/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Nextflow 25.10+" src="https://img.shields.io/badge/Nextflow-25.10%2B-23aa62?logo=nextflow&logoColor=white">
+  <img alt="R" src="https://img.shields.io/badge/analysis-R-276DC3?logo=r&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/run%20with-Docker-2496ED?logo=docker&logoColor=white">
+  <img alt="scRNA-seq" src="https://img.shields.io/badge/data-scRNA--seq-blueviolet">
+  <img alt="Success rule: not met" src="https://img.shields.io/badge/success%20rule-not%20met-orange">
+</p>
 
-**The success rule was not met.** The idea was that a cell which changes group across analysis settings is more likely to be in the wrong group.
+---
+
+## 📌 Summary
+
+> [!IMPORTANT]
+> **The success rule was not met.**
+
+The idea was that a cell which changes group across analysis settings is more likely to be in the wrong group.
 On the blood data, the test fixed in advance, it did worse than all four simpler measures at finding wrong cells.
 It did better than them on some thinned cell-line data, which does not count towards the rule.
 
 **Question:** when a cell changes group across analysis settings, is it more likely to be in the wrong group?
 
-## Status
+## 🔀 How it works
+
+```mermaid
+flowchart LR
+    A[Counts] --> B[Remove doublets]
+    B --> C[243 settings:<br/>filter, normalise,<br/>genes, PCs, resolution]
+    C --> D[Consistency score<br/>per cell]
+    C --> E[Baselines on the<br/>reference setting]
+    D --> F[Evaluate against<br/>known labels]
+    E --> F
+    F --> G[HTML report]
+```
+
+## 🚦 Status
 
 The grid of settings, the consistency score, the baselines, the 5-line check, the blood test and the HTML report are done.
 **Not done:** FASTQ input. The pipeline starts from counts.
 The small test is reproduced on a fresh machine by GitHub Actions; the full analysis is not.
 
-## The score
+## 🎯 The score
 
 The score uses only the cluster of every cell in every run. True labels are never read.
 
@@ -39,7 +67,7 @@ Intervals are 95% percentile bootstraps over cells (2000 resamples, seed 1). Dif
 
 **Success rule, fixed before testing:** the score has a higher AUROC than the best baseline on the blood data.
 
-## Results so far
+## 📈 Results so far
 
 All results below are from local runs. GitHub Actions checks only the small test.
 
@@ -178,7 +206,7 @@ For the three qualifying levels all 243 runs and 30 seed reruns finished with no
 
 To repeat: `Rscript bin/explore_labels.R results/blood/full/evaluation/cells.csv data/blood/celltype.csv`, inside the analysis image with `bin/` on `PATH`.
 
-## Held-out data: what will run
+## 🔒 Held-out data: what will run
 
 Written before the settings were frozen. The 5-line and blood data had then been downloaded and checksummed but not analysed; only the blood label names and cell counts had been looked at.
 
@@ -214,10 +242,11 @@ This choice was made after seeing the label names and cell counts of both column
 | `01f70f1` | The thinning script can read a named object and keep all cells | Loading only: it could read only the 3-line object. The 3-line test subset it builds is identical. |
 | `7151c0e` | Converter for `pbmc_facs`, and a script that evaluates the same clusters against `celltype` | Loading, plus the secondary evaluation the protocol asks for. The second script reproduces the small test's metrics exactly when given the same labels. |
 | `6563c5a` | An HTML report as a last step, and the exploratory label comparison | Added after the test. Both only read results; the small test's saved values are unchanged. |
+| the rename commit | Project renamed to Wrong Crowd, including the container image name | Names only; no computation changed. |
 
 With this change the 5-line filter uses 23 `MT-` genes, including tRNA and rRNA genes. The Ensembl list used for Ensembl IDs has 13 protein-coding genes.
 
-## Thinning levels
+## 💧 Thinning levels
 
 To make cells harder to group, the experiment on the cell-line data thins UMIs to 100, 50, 25, 10, 3, 1, 0.3 and 0.1%, and reports every level. The blood data is not thinned. The levels are run one input at a time; on the 3-line data all 243 runs have been done at 100% and 0.1% only.
 
@@ -233,25 +262,25 @@ To make cells harder to group, the experiment on the cell-line data thins UMIs t
 
 A level with fewer than 20 wrong cells is too few to tune on. Cells at 0.1% are far thinner than in the original data. These runs were local, one thinning seed each.
 
-## Test
+## ✅ Test
 
 `-profile test` runs 300 cells of the 3-line data, thinned to 1% of UMIs, and compares the result with `tests/expected/metrics.json`.
 The saved values are the cell, cluster and wrong-cell counts, ARI, the score's mean, median and minimum, and the AUROC of the score and each baseline.
 The test only checks that the code gives the same result. It does not show that the score works: the subset has a single wrong cell. It uses 12 runs and 3 seed reruns instead of 243 and 30.
 
-## Run
+## 🚀 Run
 
 Needs Nextflow 25.10+ and Docker.
 
 ```bash
-docker build -t ghcr.io/pratikbif26/scrna-mixology-nf/analysis:0.1.0 containers/analysis
+docker build -t ghcr.io/pratikbif26/wrong-crowd/analysis:0.1.0 containers/analysis
 bin/download_data.sh                      # downloads, verifies checksums, builds the test subset
 nextflow run . -profile test,docker       # small test
 nextflow run . -profile docker --input data/sincell_with_class.RData --sce_object sce_sc_10x_qc
 
 # the 0.1% level used for the results above
 mkdir -p data/thinned
-docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/w" -w /w ghcr.io/pratikbif26/scrna-mixology-nf/analysis:0.1.0 \
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/w" -w /w ghcr.io/pratikbif26/wrong-crowd/analysis:0.1.0 \
     Rscript bin/make_test_data.R data/sincell_with_class.RData data/thinned/cells3_0.001.rds 902 0.001
 nextflow run . -profile docker --input data/thinned/cells3_0.001.rds
 ```
@@ -261,7 +290,7 @@ To repeat the blood test:
 ```bash
 mkdir -p data/blood
 R="docker run --rm -u $(id -u):$(id -g) -v $PWD:/w -e PATH=/w/bin:/usr/local/bin:/usr/bin:/bin"
-IMAGE=ghcr.io/pratikbif26/scrna-mixology-nf/analysis:0.1.0
+IMAGE=ghcr.io/pratikbif26/wrong-crowd/analysis:0.1.0
 $R -w /w $IMAGE Rscript bin/convert_pbmc_facs.R data/pbmc_facs.RData data/blood/pbmc.rds data/blood/celltype.csv
 nextflow run . -profile docker --input data/blood/pbmc.rds --label_col subpop --outdir results/blood/full
 mkdir -p results/blood/full/celltype
@@ -276,7 +305,7 @@ Scores are written to `results/score/`, and AUROC to `results/evaluation/auroc.c
 `results/report/report.html` shows the method comparison and the 50 lowest-scoring cells. No cut-off for flagging a cell has been set.
 All parameters are in `nextflow.config`.
 
-## Data
+## 🗃️ Data
 
 | Dataset | Use | Source |
 | --- | --- | --- |

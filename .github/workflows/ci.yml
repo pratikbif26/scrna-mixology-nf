@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/pratikbif26/scrna-mixology-nf/analysis:0.1.0
+  IMAGE: ghcr.io/pratikbif26/wrong-crowd/analysis:0.1.0
 
 jobs:
   test:
