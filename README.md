@@ -213,7 +213,7 @@ This choice was made after seeing the label names and cell counts of both column
 | `50ad0b3` | Mitochondrial genes are matched by `MT-` symbol and by Ensembl ID together | The 5-line run crashed in filtering: its IDs are mostly symbols, with 14 `ENSG` IDs that sent every gene down the Ensembl path. |
 | `01f70f1` | The thinning script can read a named object and keep all cells | Loading only: it could read only the 3-line object. The 3-line test subset it builds is identical. |
 | `7151c0e` | Converter for `pbmc_facs`, and a script that evaluates the same clusters against `celltype` | Loading, plus the secondary evaluation the protocol asks for. The second script reproduces the small test's metrics exactly when given the same labels. |
-| this one | An HTML report as a last step, and the exploratory label comparison | Added after the test. Both only read results; the small test's saved values are unchanged. |
+| `6563c5a` | An HTML report as a last step, and the exploratory label comparison | Added after the test. Both only read results; the small test's saved values are unchanged. |
 
 With this change the 5-line filter uses 23 `MT-` genes, including tRNA and rRNA genes. The Ensembl list used for Ensembl IDs has 13 protein-coding genes.
 
