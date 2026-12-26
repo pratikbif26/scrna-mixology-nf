@@ -1,14 +1,20 @@
 # scrna-mixology-nf
 
-A Nextflow pipeline that aims to flag single cells likely to be grouped wrongly, and to test that flag against known labels.
+A Nextflow pipeline that flags single cells likely to be grouped wrongly, and tests that flag against known labels.
+
+## Summary
+
+**The success rule was not met.** The idea was that a cell which changes group across analysis settings is more likely to be in the wrong group.
+On the blood data, the test fixed in advance, it did worse than all four simpler measures at finding wrong cells.
+It did better than them on some thinned cell-line data, which does not count towards the rule.
 
 **Question:** when a cell changes group across analysis settings, is it more likely to be in the wrong group?
 
 ## Status
 
-Early. The grid of settings, the consistency score and the baselines run. **The test on blood data is done, and the success rule was not met.** With the deciding labels, the score had a lower AUROC than every baseline.
-FASTQ input and the HTML report are not done yet.
-The small test is reproduced on a fresh machine by GitHub Actions; the full analysis is not yet.
+The grid of settings, the consistency score, the baselines, the 5-line check, the blood test and the HTML report are done.
+**Not done:** FASTQ input. The pipeline starts from counts.
+The small test is reproduced on a fresh machine by GitHub Actions; the full analysis is not.
 
 ## The score
 
@@ -142,6 +148,36 @@ For the three qualifying levels all 243 runs and 30 seed reruns finished with no
 - With `celltype`, the score cannot be told apart from silhouette width. This result does not count towards the rule.
 - Why the two label columns differ so much has not been examined.
 
+### After the test: why `subpop` and `celltype` differ
+
+**Exploratory.** Done after the result was known, on the blood reference clusters. It changes no score, rule or saved value, and the result stands.
+
+| `subpop` | `celltype` | Cells | Wrong under `subpop` | Wrong under `celltype` | Median score |
+| --- | --- | --- | --- | --- | --- |
+| B cell | CD19+ B | 709 | 0 | 0 | 0.788 |
+| CD14+ | CD14+ Monocyte | 158 | 0 | 0 | 0.991 |
+| CD34+ | CD34+ | 626 | 57 | 57 | 0.953 |
+| NK cell | CD56+ NK | 630 | 3 | 3 | 0.848 |
+| T cell | CD4+ T Helper2 | 234 | 1 | 234 | 0.533 |
+| T cell | CD4+/CD25 T Reg | 193 | 0 | 193 | 0.538 |
+| T cell | CD4+/CD45RA+/CD25- Naive T | 186 | 0 | 26 | 0.517 |
+| T cell | CD4+/CD45RO+ Memory | 220 | 1 | 57 | 0.549 |
+| T cell | CD8+ Cytotoxic T | 329 | 1 | 122 | 0.705 |
+| T cell | CD8+/CD45RA+ Naive Cytotoxic | 227 | 1 | 14 | 0.606 |
+
+| Cells | Number | Median score |
+| --- | --- | --- |
+| Wrong under `subpop` | 64 | 0.991 |
+| Wrong under `celltype` only | 642 | 0.541 |
+| Right under both | 2806 | 0.794 |
+
+- **`subpop` errors are stable.** 57 of the 64 are CD34+ cells; 34 of them sit in the monocyte cluster and 21 in the B cell cluster. They score high, so the score ranks them as trustworthy.
+- **T cells are unstable.** Four of the reference clusters are almost entirely T cells, and T cells score low. Under `subpop` they are right whichever T cell cluster they are in; under `celltype` many are wrong.
+- So the score picks up the T cell subtype errors (AUROC 0.88 against cells right under both, leaving out `subpop` errors) and misses the stably misplaced CD34+ cells.
+- Why those CD34+ cells group with other types was not examined. This is one dataset, and these numbers were chosen after seeing the result.
+
+To repeat: `Rscript bin/explore_labels.R results/blood/full/evaluation/cells.csv data/blood/celltype.csv`, inside the analysis image with `bin/` on `PATH`.
+
 ## Held-out data: what will run
 
 Written before the settings were frozen. The 5-line and blood data had then been downloaded and checksummed but not analysed; only the blood label names and cell counts had been looked at.
@@ -177,6 +213,7 @@ This choice was made after seeing the label names and cell counts of both column
 | `50ad0b3` | Mitochondrial genes are matched by `MT-` symbol and by Ensembl ID together | The 5-line run crashed in filtering: its IDs are mostly symbols, with 14 `ENSG` IDs that sent every gene down the Ensembl path. |
 | `01f70f1` | The thinning script can read a named object and keep all cells | Loading only: it could read only the 3-line object. The 3-line test subset it builds is identical. |
 | `7151c0e` | Converter for `pbmc_facs`, and a script that evaluates the same clusters against `celltype` | Loading, plus the secondary evaluation the protocol asks for. The second script reproduces the small test's metrics exactly when given the same labels. |
+| this one | An HTML report as a last step, and the exploratory label comparison | Added after the test. Both only read results; the small test's saved values are unchanged. |
 
 With this change the 5-line filter uses 23 `MT-` genes, including tRNA and rRNA genes. The Ensembl list used for Ensembl IDs has 13 protein-coding genes.
 
@@ -236,6 +273,7 @@ Labels come from the `cell_line` column, or from `--labels file.csv` with column
 By default every combination of the `grid_*` values in `nextflow.config` is run (243), and `results/grid/clusters.csv` holds the cluster of each cell in each run.
 `results/grid/runs.csv` holds the number of genes each run really used, which can be lower than asked.
 Scores are written to `results/score/`, and AUROC to `results/evaluation/auroc.csv`.
+`results/report/report.html` shows the method comparison and the 50 lowest-scoring cells. No cut-off for flagging a cell has been set.
 All parameters are in `nextflow.config`.
 
 ## Data

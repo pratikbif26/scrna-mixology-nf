@@ -40,4 +40,7 @@ stopifnot(is.na(auroc(c(1, 2), c(FALSE, FALSE))))
 stopifnot(is.na(auroc(c(NA_real_, NA_real_), c(TRUE, FALSE))))
 stopifnot(inherits(try(auroc(c(1, NA), c(TRUE, FALSE)), silent = TRUE), "try-error"))
 
+# text from the input cannot inject HTML
+stopifnot(identical(html_table(data.frame(label = "<b>&", score = 1/3))[3], "<tr><td>&lt;b&gt;&amp;</td><td>0.333</td></tr>"))
+
 cat("ok\n")

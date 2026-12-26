@@ -3,3 +3,4 @@ results/
 .nextflow*
 test_data/
 data/
+graphify-out/

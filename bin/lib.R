@@ -63,3 +63,16 @@ wrong_cells <- function(cluster, label) {
   majority <- tapply(as.character(label), cluster, function(x) names(which.max(table(x))))
   as.vector(as.character(label) != majority[as.character(cluster)])
 }
+
+# Labels and barcodes come from the input file, so they are escaped before going into HTML.
+html_escape <- function(x) {
+  x <- gsub("&", "&amp;", as.character(x), fixed = TRUE)
+  gsub(">", "&gt;", gsub("<", "&lt;", x, fixed = TRUE), fixed = TRUE)
+}
+
+html_table <- function(d) {
+  cell <- function(x, tag) paste0("<", tag, ">", html_escape(x), "</", tag, ">", collapse = "")
+  d[] <- lapply(d, function(x) if (is.double(x)) round(x, 3) else x)
+  rows <- vapply(seq_len(nrow(d)), function(i) cell(vapply(d[i, ], as.character, ""), "td"), "")
+  c("<table>", paste0("<tr>", c(cell(names(d), "th"), rows), "</tr>"), "</table>")
+}

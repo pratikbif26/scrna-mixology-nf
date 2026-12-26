@@ -42,6 +42,8 @@ jobs:
         run: bin/download_data.sh "$IMAGE"
       - name: Test profile
         run: ./nextflow run . -profile test,docker
+      - name: Check the report was written
+        run: grep -q 'Method comparison' results/report/report.html
       - name: Compare with saved values
         run: docker run --rm -v "$PWD:/w" -w /w "$IMAGE" Rscript tests/compare_expected.R results/evaluation/metrics.json tests/expected/metrics.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

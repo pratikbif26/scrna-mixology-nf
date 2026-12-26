@@ -9,6 +9,7 @@ include { COLLECT   } from './modules/local/collect'
 include { SCORE     } from './modules/local/score'
 include { BASELINES } from './modules/local/baselines'
 include { VERSIONS  } from './modules/local/versions'
+include { REPORT    } from './modules/local/report'
 // the reference setting repeated with other seeds, for the ClustAssess baseline
 include { NORMALISE as SEED_NORMALISE } from './modules/local/normalise'
 include { EMBED     as SEED_EMBED     } from './modules/local/embed'
@@ -66,4 +67,6 @@ workflow {
     EVALUATE(reference, LOAD.out.labels, SCORE.out, BASELINES.out)
 
     VERSIONS(workflow.commitId ?: System.getenv('GITHUB_SHA') ?: 'local')
+    // the evaluation files are absent without labels
+    REPORT(SCORE.out, reference, EVALUATE.out[1].ifEmpty([]), EVALUATE.out[2].ifEmpty([]), VERSIONS.out)
 }
